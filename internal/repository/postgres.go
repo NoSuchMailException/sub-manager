@@ -101,7 +101,7 @@ func (r *subscriptionRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (r *subscriptionRepo) List(ctx context.Context, f SubsctiptionFilter) ([]model.Subscription, error) {
+func (r *subscriptionRepo) List(ctx context.Context, f SubscriptionFilter) ([]model.Subscription, error) {
 	query := `
 		SELECT id, service_name, price, user_id, start_date, end_date
 		FROM subscriptions
