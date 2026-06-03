@@ -3,8 +3,9 @@ package main
 import (
 	"context"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
+	"os"
 
 	"example/sub-manager/internal/config"
 	"example/sub-manager/internal/repository"
@@ -16,6 +17,9 @@ import (
 )
 
 func main() {
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	slog.SetDefault(logger)
+
 	ctx := context.Background()
 	cfg := config.Load()
 
@@ -30,7 +34,8 @@ func main() {
 
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
-		log.Fatalf("failed to connect to db: %v", err)
+		slog.Error("failed to connect to database", "error", err)
+		os.Exit(1)
 	}
 
 	repo := repository.NewSubscriptionRepo(pool)
@@ -39,5 +44,6 @@ func main() {
 
 	router := appHttp.NewRouter(h)
 
-	http.ListenAndServe(":8080", router)
+	serverAddr := fmt.Sprintf(":%d", cfg.App.Port)
+	http.ListenAndServe(serverAddr, router)
 }

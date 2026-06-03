@@ -6,6 +6,7 @@ import (
 	"example/sub-manager/internal/apperrors"
 	"example/sub-manager/internal/service"
 	"example/sub-manager/internal/transport/http/dto"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -49,7 +50,7 @@ func (h *SubscriptionHandler) Create(w http.ResponseWriter, r *http.Request) {
 	if req.EndDate != "" {
 		t, err := time.Parse("01-2006", req.EndDate)
 		if err != nil {
-			http.Error(w, "invalid start_date format, expected MM-YYYY", http.StatusBadRequest)
+			http.Error(w, "invalid end_date format, expected MM-YYYY", http.StatusBadRequest)
 			return
 		}
 		end = &t
@@ -63,7 +64,14 @@ func (h *SubscriptionHandler) Create(w http.ResponseWriter, r *http.Request) {
 		EndDate:     end,
 	})
 	if err != nil {
-		http.Error(w, "invalid start_date format, expected MM-YYYY", http.StatusBadRequest)
+
+		slog.Error("failed to create subscription due to internal error",
+			"user_id", req.UserID,
+			"service_name", req.ServiceName,
+			"error", err,
+		)
+
+		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 
@@ -103,6 +111,12 @@ func (h *SubscriptionHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "subscription not found", http.StatusNotFound)
 			return
 		}
+
+		slog.Error("failed to fetch subscription due to system error",
+			"subscription_id", subID,
+			"error", err,
+		)
+
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -153,7 +167,7 @@ func (h *SubscriptionHandler) Update(w http.ResponseWriter, r *http.Request) {
 	if req.EndDate != "" {
 		t, err := time.Parse("01-2006", req.EndDate)
 		if err != nil {
-			http.Error(w, "invalid start_date format, expected MM-YYYY", http.StatusBadRequest)
+			http.Error(w, "invalid end_date format, expected MM-YYYY", http.StatusBadRequest)
 			return
 		}
 		end = &t
@@ -170,6 +184,12 @@ func (h *SubscriptionHandler) Update(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "subscription not found", http.StatusNotFound)
 			return
 		}
+
+		slog.Error("failed to update subscription due to system error",
+			"subscription_id", subID,
+			"error", err,
+		)
+
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -209,7 +229,13 @@ func (h *SubscriptionHandler) Delete(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "subscription not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "internal servir error", http.StatusInternalServerError)
+
+		slog.Error("failed to delete subscription due to system error",
+			"subscription_id", subID,
+			"error", err,
+		)
+
+		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 
@@ -241,6 +267,13 @@ func (h *SubscriptionHandler) List(w http.ResponseWriter, r *http.Request) {
 		ServiceName: serviceName,
 	})
 	if err != nil {
+
+		slog.Error("failed to fetch subscription due to system error",
+			"user_id", userID,
+			"service_name", serviceName,
+			"error", err,
+		)
+
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -269,6 +302,8 @@ func (h *SubscriptionHandler) Summary(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	fromReq := q.Get("from")
 	toReq := q.Get("to")
+	userIDReq := q.Get("user_id")
+	serviceNameReq := q.Get("service_name")
 
 	if fromReq == "" || toReq == "" {
 		http.Error(w, "missing from/to parameters", http.StatusBadRequest)
@@ -288,7 +323,7 @@ func (h *SubscriptionHandler) Summary(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var userID *uuid.UUID
-	if userIDReq := q.Get("user_id"); userIDReq != "" {
+	if userIDReq != "" {
 		uid, err := uuid.Parse(userIDReq)
 		if err != nil {
 			http.Error(w, "invalid user_id format", http.StatusBadRequest)
@@ -298,7 +333,7 @@ func (h *SubscriptionHandler) Summary(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var serviceName *string
-	if serviceNameReq := q.Get("service_name"); serviceNameReq != "" {
+	if serviceNameReq != "" {
 		serviceName = &serviceNameReq
 	}
 
@@ -309,6 +344,15 @@ func (h *SubscriptionHandler) Summary(w http.ResponseWriter, r *http.Request) {
 		ServiceName: serviceName,
 	})
 	if err != nil {
+
+		slog.Error("failed to calculate summary due to system error",
+			"from", from,
+			"to", to,
+			"user_id", userID,
+			"service_name", serviceName,
+			"error", err,
+		)
+
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
