@@ -1,4 +1,4 @@
-package handler
+package dto
 
 type CreateSubscriptionRequest struct {
 	ServiceName string `json:"service_name"`

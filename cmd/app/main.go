@@ -2,11 +2,15 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"log"
+	"net/http"
+
 	"example/sub-manager/internal/config"
 	"example/sub-manager/internal/repository"
 	"example/sub-manager/internal/service"
-	"fmt"
-	"log"
+	appHttp "example/sub-manager/internal/transport/http"
+	"example/sub-manager/internal/transport/http/handler"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -30,5 +34,10 @@ func main() {
 	}
 
 	repo := repository.NewSubscriptionRepo(pool)
-	_ = service.NewSubscriptionService(repo)
+	svc := service.NewSubscriptionService(repo)
+	h := handler.NewSubscriptionHandler(svc)
+
+	router := appHttp.NewRouter(h)
+
+	http.ListenAndServe(":8080", router)
 }

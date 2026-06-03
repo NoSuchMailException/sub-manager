@@ -17,7 +17,7 @@ func NewSubscriptionService(repo repository.SubscriptionRepository) Subscription
 	return &subscriptionService{repo: repo}
 }
 
-func (s *subscriptionService) Create(ctx context.Context, req CreateSubscriptionDTO) (*model.Subscription, error) {
+func (s *subscriptionService) Create(ctx context.Context, req CreateInput) (*model.Subscription, error) {
 	sub := &model.Subscription{
 		ID:          uuid.New(),
 		ServiceName: req.ServiceName,
@@ -38,7 +38,7 @@ func (s *subscriptionService) Get(ctx context.Context, id uuid.UUID) (*model.Sub
 	return s.repo.GetByID(ctx, id)
 }
 
-func (s *subscriptionService) Update(ctx context.Context, id uuid.UUID, req UpdateSubscriptionDTO) (*model.Subscription, error) {
+func (s *subscriptionService) Update(ctx context.Context, id uuid.UUID, req UpdateInput) (*model.Subscription, error) {
 	sub, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err

@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 )
 
-type CreateSubscriptionDTO struct {
+type CreateInput struct {
 	ServiceName string
 	Price       int
 	UserID      uuid.UUID
@@ -14,7 +14,7 @@ type CreateSubscriptionDTO struct {
 	EndDate     *time.Time
 }
 
-type UpdateSubscriptionDTO struct {
+type UpdateInput struct {
 	ServiceName string
 	Price       int
 	StartDate   time.Time

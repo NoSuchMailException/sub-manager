@@ -3,10 +3,12 @@ package repository
 import (
 	"context"
 	"errors"
+	"example/sub-manager/internal/apperrors"
 	"example/sub-manager/internal/model"
 	"strconv"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -52,6 +54,9 @@ func (r *subscriptionRepo) GetByID(ctx context.Context, id uuid.UUID) (*model.Su
 		&s.EndDate,
 	)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, apperrors.ErrSubscriptionNotFound
+		}
 		return nil, err
 	}
 
@@ -80,7 +85,7 @@ func (r *subscriptionRepo) Update(ctx context.Context, s *model.Subscription) er
 	}
 
 	if cmd.RowsAffected() == 0 {
-		return errors.New("subscription not found")
+		return apperrors.ErrSubscriptionNotFound
 	}
 
 	return nil
@@ -95,7 +100,7 @@ func (r *subscriptionRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	}
 
 	if cmd.RowsAffected() == 0 {
-		return errors.New("subscription not found")
+		return apperrors.ErrSubscriptionNotFound
 	}
 
 	return nil
