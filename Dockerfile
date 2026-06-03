@@ -14,8 +14,8 @@ FROM alpine:3.20
 WORKDIR /app
 
 COPY --from=builder /app/sub-manager .
-
 COPY /configs/config.yaml ./configs/config.yaml
+COPY docs ./docs
 
 EXPOSE 8080
 

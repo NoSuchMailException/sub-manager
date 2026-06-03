@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <title>Subscription Manager API - Swagger UI</title>
+    <link rel="stylesheet" href="/docs/swagger-ui.css" />
+</head>
+<body>
+    <div id="swagger-ui"></div>
+    <script src="/docs/swagger-ui-bundle.js"></script>
+    <script>
+        window.onload = function() {
+            SwaggerUIBundle({
+                url: '/docs/openapi.yaml', 
+                dom_id: '#swagger-ui',
+                deepLinking: true,
+            });
+        };
+    </script>
+</body>
+</html>

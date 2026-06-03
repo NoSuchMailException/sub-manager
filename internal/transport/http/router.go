@@ -8,6 +8,9 @@ import (
 func NewRouter(h *handler.SubscriptionHandler) *http.ServeMux {
 	mux := http.NewServeMux()
 
+	fileServer := http.FileServer(http.Dir("docs"))
+	mux.Handle("GET /docs/", http.StripPrefix("/docs/", fileServer))
+
 	mux.HandleFunc("GET /subscriptions/summary", h.Summary)
 
 	mux.HandleFunc("POST /subscriptions", h.Create)

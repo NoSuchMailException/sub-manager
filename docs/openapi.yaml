@@ -1,0 +1,222 @@
+openapi: 3.0.3
+info:
+  title: User Subscription Aggregator API
+  description: REST-сервис для агрегации данных об онлайн-подписках пользователей.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Локальный Docker-сервер приложения
+
+components:
+  schemas:
+    SubscriptionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "11a24d5c-7b8c-9d0e-1f2a-3b4c5d6e7f8a"
+        service_name:
+          type: string
+          example: "Yandex Plus"
+        price:
+          type: integer
+          example: 400
+        user_id:
+          type: string
+          format: uuid
+          example: "60601fee-2bf1-4721-ae6f-7636e79a0cba"
+        start_date:
+          type: string
+          description: Дата начала в формате MM-YYYY
+          example: "07-2025"
+        end_date:
+          type: string
+          description: Опциональная дата окончания в формате MM-YYYY
+          example: "12-2026"
+
+paths:
+  /subscriptions:
+    post:
+      summary: Создать новую запись о подписке (C)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [service_name, price, user_id, start_date]
+              properties:
+                service_name:
+                  type: string
+                  example: "Yandex Plus"
+                price:
+                  type: integer
+                  example: 400
+                user_id:
+                  type: string
+                  format: uuid
+                  example: "60601fee-2bf1-4721-ae6f-7636e79a0cba"
+                start_date:
+                  type: string
+                  description: Дата начала в формате MM-YYYY
+                  example: "07-2025"
+                end_date:
+                  type: string
+                  description: Опциональная дата окончания в формате MM-YYYY
+                  example: "12-2026"
+      responses:
+        '201':
+          description: Подписка успешно создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionResponse'
+        '400':
+          description: Неверный формат JSON или пропущены обязательные поля
+
+    get:
+      summary: Получить список подписок с фильтрацией (L)
+      parameters:
+        - name: user_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: service_name
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Успешное получение списка подписок
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SubscriptionResponse'
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /subscriptions/{id}:
+    get:
+      summary: Получить подписку по ID (R)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Подписка успешно найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionResponse'
+        '404':
+          description: Подписка с таким ID не найдена
+
+    put:
+      summary: Полностью обновить подписку по ID (U)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [service_name, price, start_date]
+              properties:
+                service_name:
+                  type: string
+                  example: "Yandex Plus Premium"
+                price:
+                  type: integer
+                  example: 600
+                start_date:
+                  type: string
+                  description: Дата начала в формате MM-YYYY
+                  example: "01-2026"
+                end_date:
+                  type: string
+                  description: Опциональная дата окончания в формате MM-YYYY
+                  example: "12-2026"
+      responses:
+        '200':
+          description: Подписка успешно обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionResponse'
+        '400':
+          description: Неверный формат входных данных
+        '404':
+          description: Подписка с таким ID не найдена
+
+    delete:
+      summary: Удалить подписку по ID (D)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Подписка успешно удалена (No Content)
+        '404':
+          description: Подписка не найдена
+
+  /subscriptions/summary:
+    get:
+      summary: Подсчет суммарной стоимости подписок за выбранный период (Аналитика)
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Начало периода в формате MM-YYYY
+          schema:
+            type: string
+            example: "01-2025"
+        - name: to
+          in: query
+          required: true
+          description: Конец периода в формате MM-YYYY
+          schema:
+            type: string
+            example: "12-2025"
+        - name: user_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: service_name
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Успешный расчет стоимости подписок за период
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                    example: 4800
