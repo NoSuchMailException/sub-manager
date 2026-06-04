@@ -67,7 +67,7 @@ func (r *subscriptionRepo) Update(ctx context.Context, s *model.Subscription) er
 	query := `
 		UPDATE subscriptions 
 		SET service_name = $1,
-			prise = $2,
+			price = $2,
 			user_id = $3,
 			start_date = $4,
 			end_date = $5
@@ -79,9 +79,10 @@ func (r *subscriptionRepo) Update(ctx context.Context, s *model.Subscription) er
 		s.UserID,
 		s.StartDate,
 		s.EndDate,
+		s.ID,
 	)
 	if err != nil {
-		return nil
+		return err
 	}
 
 	if cmd.RowsAffected() == 0 {
