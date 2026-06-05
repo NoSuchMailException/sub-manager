@@ -94,11 +94,6 @@ func (h *SubscriptionHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 func (h *SubscriptionHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	if id == "" {
-		http.Error(w, "missing id", http.StatusBadRequest)
-		return
-	}
-
 	subID, err := uuid.Parse(id)
 	if err != nil {
 		http.Error(w, "invalid id format", http.StatusBadRequest)
@@ -157,20 +152,38 @@ func (h *SubscriptionHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	start, err := time.Parse("01-2006", req.StartDate)
-	if err != nil {
-		http.Error(w, "invalid start_date format, expected MM-YYYY", http.StatusBadRequest)
+	if req.ServiceName != nil && *req.ServiceName == "" {
+		http.Error(w, "service_name cannot be empty", http.StatusBadRequest)
 		return
 	}
 
-	var end *time.Time
-	if req.EndDate != "" {
-		t, err := time.Parse("01-2006", req.EndDate)
+	if req.Price != nil && *req.Price <= 0 {
+		http.Error(w, "price must be greater than zero", http.StatusBadRequest)
+		return
+	}
+
+	var start *time.Time
+	if req.StartDate != nil {
+		d, err := time.Parse("01-2006", *req.StartDate)
 		if err != nil {
-			http.Error(w, "invalid end_date format, expected MM-YYYY", http.StatusBadRequest)
+			http.Error(w, "invalid start_date format, expected MM-YYYY", http.StatusBadRequest)
 			return
 		}
-		end = &t
+		start = &d
+	}
+
+	var end *time.Time
+	if req.EndDate != nil {
+		if *req.EndDate == "" {
+			end = &time.Time{}
+		} else {
+			d, err := time.Parse("01-2006", *req.EndDate)
+			if err != nil {
+				http.Error(w, "invalid end_date format, expected MM-YYYY", http.StatusBadRequest)
+				return
+			}
+			end = &d
+		}
 	}
 
 	sub, err := h.svc.Update(r.Context(), subID, service.UpdateInput{

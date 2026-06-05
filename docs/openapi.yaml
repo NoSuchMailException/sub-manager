@@ -122,8 +122,8 @@ paths:
         '404':
           description: Подписка с таким ID не найдена
 
-    put:
-      summary: Полностью обновить подписку по ID (U)
+    patch:
+      summary: Частично обновить подписку по ID (U)
       parameters:
         - name: id
           in: path
@@ -137,7 +137,6 @@ paths:
           application/json:
             schema:
               type: object
-              required: [service_name, price, start_date]
               properties:
                 service_name:
                   type: string

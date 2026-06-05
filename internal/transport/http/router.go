@@ -15,7 +15,7 @@ func NewRouter(h *handler.SubscriptionHandler) *http.ServeMux {
 
 	mux.HandleFunc("POST /subscriptions", h.Create)
 	mux.HandleFunc("GET /subscriptions/{id}", h.GetByID)
-	mux.HandleFunc("PUT /subscriptions/{id}", h.Update)
+	mux.HandleFunc("PATCH /subscriptions/{id}", h.Update)
 	mux.HandleFunc("DELETE /subscriptions/{id}", h.Delete)
 
 	mux.HandleFunc("GET /subscriptions", h.List)

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"example/sub-manager/internal/model"
 	"example/sub-manager/internal/repository"
 	"time"
@@ -39,17 +40,27 @@ func (s *subscriptionService) Get(ctx context.Context, id uuid.UUID) (*model.Sub
 }
 
 func (s *subscriptionService) Update(ctx context.Context, id uuid.UUID, req UpdateInput) (*model.Subscription, error) {
-	sub, err := s.repo.GetByID(ctx, id)
-	if err != nil {
-		return nil, err
+	var endDateParams *sql.NullTime
+	if req.EndDate != nil {
+		endDateParams = &sql.NullTime{
+			Time:  *req.EndDate,
+			Valid: true,
+		}
+
+		if req.EndDate.IsZero() {
+			endDateParams.Valid = false
+		}
 	}
 
-	sub.ServiceName = req.ServiceName
-	sub.Price = req.Price
-	sub.StartDate = req.StartDate
-	sub.EndDate = req.EndDate
+	params := model.UpdateSubscriptionParams{
+		ServiceName: req.ServiceName,
+		Price:       req.Price,
+		StartDate:   req.StartDate,
+		EndDate:     endDateParams,
+	}
 
-	if err := s.repo.Update(ctx, sub); err != nil {
+	sub, err := s.repo.Update(ctx, id, &params)
+	if err != nil {
 		return nil, err
 	}
 

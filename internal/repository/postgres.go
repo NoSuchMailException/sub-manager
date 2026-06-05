@@ -5,7 +5,9 @@ import (
 	"errors"
 	"example/sub-manager/internal/apperrors"
 	"example/sub-manager/internal/model"
+	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -63,33 +65,65 @@ func (r *subscriptionRepo) GetByID(ctx context.Context, id uuid.UUID) (*model.Su
 	return &s, nil
 }
 
-func (r *subscriptionRepo) Update(ctx context.Context, s *model.Subscription) error {
-	query := `
-		UPDATE subscriptions 
-		SET service_name = $1,
-			price = $2,
-			user_id = $3,
-			start_date = $4,
-			end_date = $5
-		WHERE id = $6
-	`
-	cmd, err := r.db.Exec(ctx, query,
-		s.ServiceName,
-		s.Price,
-		s.UserID,
-		s.StartDate,
-		s.EndDate,
-		s.ID,
+func (r *subscriptionRepo) Update(ctx context.Context, id uuid.UUID, p *model.UpdateSubscriptionParams) (*model.Subscription, error) {
+	setValue := make([]string, 0)
+	args := make([]any, 0)
+	argID := 1
+
+	if p.ServiceName != nil {
+		setValue = append(setValue, fmt.Sprintf("service_name = $%d", argID))
+		args = append(args, *p.ServiceName)
+		argID++
+	}
+
+	if p.Price != nil {
+		setValue = append(setValue, fmt.Sprintf("price = $%d", argID))
+		args = append(args, *p.Price)
+		argID++
+	}
+
+	if p.StartDate != nil {
+		setValue = append(setValue, fmt.Sprintf("start_date = $%d", argID))
+		args = append(args, *p.StartDate)
+		argID++
+	}
+
+	if p.EndDate != nil {
+		setValue = append(setValue, fmt.Sprintf("end_date = $%d", argID))
+		if p.EndDate.Valid {
+			args = append(args, *p.EndDate)
+		} else {
+			args = append(args, nil)
+		}
+		argID++
+	}
+
+	if argID == 1 {
+		return r.GetByID(ctx, id)
+	}
+
+	query := fmt.Sprintf("UPDATE subscriptions SET %s WHERE id = $%d RETURNING id, service_name, price, user_id, start_date, end_date",
+		strings.Join(setValue, ", "), argID)
+
+	args = append(args, id)
+
+	var sub model.Subscription
+	err := r.db.QueryRow(ctx, query, args...).Scan(
+		&sub.ID,
+		&sub.ServiceName,
+		&sub.Price,
+		&sub.UserID,
+		&sub.StartDate,
+		&sub.EndDate,
 	)
 	if err != nil {
-		return err
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, apperrors.ErrSubscriptionNotFound
+		}
+		return nil, err
 	}
 
-	if cmd.RowsAffected() == 0 {
-		return apperrors.ErrSubscriptionNotFound
-	}
-
-	return nil
+	return &sub, nil
 }
 
 func (r *subscriptionRepo) Delete(ctx context.Context, id uuid.UUID) error {

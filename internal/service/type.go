@@ -15,9 +15,9 @@ type CreateInput struct {
 }
 
 type UpdateInput struct {
-	ServiceName string
-	Price       int
-	StartDate   time.Time
+	ServiceName *string
+	Price       *int
+	StartDate   *time.Time
 	EndDate     *time.Time
 }
 
