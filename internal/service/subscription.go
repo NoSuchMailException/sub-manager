@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"example/sub-manager/internal/model"
 	"example/sub-manager/internal/repository"
+	"math"
 	"time"
 
 	"github.com/google/uuid"
@@ -75,13 +76,19 @@ func (s *subscriptionService) List(ctx context.Context, f ListFilter) ([]model.S
 	return s.repo.List(ctx, repository.SubscriptionFilter{
 		UserID:      f.UserID,
 		ServiceName: f.ServiceName,
+		Limit:       f.Limit,
+		Offset:      f.Offset,
 	})
 }
 
+// TODO: Временный костыль под пагинацию List.
+// Перенести расчет Summary на агрегацию в SQL (Postgres), чтобы убрать выкачку всех строк в Go.
 func (s *subscriptionService) Summary(ctx context.Context, f SummaryFilter) (int, error) {
 	subs, err := s.repo.List(ctx, repository.SubscriptionFilter{
 		UserID:      f.UserID,
 		ServiceName: f.ServiceName,
+		Limit:       math.MaxInt,
+		Offset:      0,
 	})
 	if err != nil {
 		return 0, err

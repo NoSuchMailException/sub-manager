@@ -24,6 +24,8 @@ type UpdateInput struct {
 type ListFilter struct {
 	UserID      *uuid.UUID
 	ServiceName *string
+	Limit       int
+	Offset      int
 }
 
 type SummaryFilter struct {

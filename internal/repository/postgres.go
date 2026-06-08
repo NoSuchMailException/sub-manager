@@ -159,7 +159,10 @@ func (r *subscriptionRepo) List(ctx context.Context, f SubscriptionFilter) ([]mo
 	if f.ServiceName != nil {
 		query += " AND service_name = $" + strconv.Itoa(idx)
 		args = append(args, *f.ServiceName)
+		idx++
 	}
+
+	query += fmt.Sprintf(" LIMIT $%d OFFSET $%d", idx, idx+1)
 
 	rows, err := r.db.Query(ctx, query, args...)
 	if err != nil {
@@ -167,7 +170,7 @@ func (r *subscriptionRepo) List(ctx context.Context, f SubscriptionFilter) ([]mo
 	}
 	defer rows.Close()
 
-	subs := []model.Subscription{}
+	subs := make([]model.Subscription, 0, f.Limit)
 
 	for rows.Next() {
 		var s model.Subscription

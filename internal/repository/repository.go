@@ -18,4 +18,6 @@ type SubscriptionRepository interface {
 type SubscriptionFilter struct {
 	UserID      *uuid.UUID
 	ServiceName *string
+	Limit       int
+	Offset      int
 }

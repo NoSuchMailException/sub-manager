@@ -8,6 +8,7 @@ import (
 	"example/sub-manager/internal/transport/http/dto"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -259,6 +260,8 @@ func (h *SubscriptionHandler) List(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	userIDReq := q.Get("user_id")
 	serviceNameReq := q.Get("service_name")
+	limit := 10
+	offset := 0
 
 	var userID *uuid.UUID
 	if userIDReq != "" {
@@ -275,9 +278,25 @@ func (h *SubscriptionHandler) List(w http.ResponseWriter, r *http.Request) {
 		serviceName = &serviceNameReq
 	}
 
+	if limitReq := q.Get("limit"); limitReq != "" {
+		l, err := strconv.Atoi(limitReq)
+		if err == nil && l > 0 {
+			limit = l
+		}
+	}
+
+	if offsetReq := q.Get("offset"); offsetReq != "" {
+		o, err := strconv.Atoi(offsetReq)
+		if err == nil && o > 0 {
+			offset = o
+		}
+	}
+
 	subs, err := h.svc.List(r.Context(), service.ListFilter{
 		UserID:      userID,
 		ServiceName: serviceName,
+		Limit:       limit,
+		Offset:      offset,
 	})
 	if err != nil {
 
