@@ -12,12 +12,6 @@ type SubscriptionRepository interface {
 	GetByID(ctx context.Context, id uuid.UUID) (*model.Subscription, error)
 	Update(ctx context.Context, id uuid.UUID, p *model.UpdateSubscriptionParams) (*model.Subscription, error)
 	Delete(ctx context.Context, id uuid.UUID) error
-	List(ctx context.Context, f SubscriptionFilter) ([]model.Subscription, error)
-}
-
-type SubscriptionFilter struct {
-	UserID      *uuid.UUID
-	ServiceName *string
-	Limit       int
-	Offset      int
+	List(ctx context.Context, f model.SubscriptionFilter) ([]model.Subscription, error)
+	Summary(ctx context.Context, f model.SummaryFilter) (int, error)
 }

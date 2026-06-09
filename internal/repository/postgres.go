@@ -141,7 +141,7 @@ func (r *subscriptionRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (r *subscriptionRepo) List(ctx context.Context, f SubscriptionFilter) ([]model.Subscription, error) {
+func (r *subscriptionRepo) List(ctx context.Context, f model.SubscriptionFilter) ([]model.Subscription, error) {
 	query := `
 		SELECT id, service_name, price, user_id, start_date, end_date
 		FROM subscriptions
@@ -163,6 +163,8 @@ func (r *subscriptionRepo) List(ctx context.Context, f SubscriptionFilter) ([]mo
 	}
 
 	query += fmt.Sprintf(" LIMIT $%d OFFSET $%d", idx, idx+1)
+	args = append(args, f.Limit)
+	args = append(args, f.Offset)
 
 	rows, err := r.db.Query(ctx, query, args...)
 	if err != nil {
@@ -189,4 +191,37 @@ func (r *subscriptionRepo) List(ctx context.Context, f SubscriptionFilter) ([]mo
 	}
 
 	return subs, nil
+}
+
+func (r *subscriptionRepo) Summary(ctx context.Context, f model.SummaryFilter) (int, error) {
+	query := `
+	SELECT COALESCE(SUM(
+			(EXTRACT(year FROM AGE(LEAST(COALESCE(end_date, $2), $2), GREATEST(start_date, $1))) * 12 +
+			 EXTRACT(month FROM AGE(LEAST(COALESCE(end_date, $2), $2), GREATEST(start_date, $1))) + 1) * price
+		), 0) as total
+		FROM subscriptions
+		WHERE 1=1
+	`
+	args := []any{f.From, f.To}
+	idx := 3
+
+	if f.UserID != nil {
+		query += " AND user_id = $" + strconv.Itoa(idx)
+		args = append(args, *f.UserID)
+		idx++
+	}
+
+	if f.ServiceName != nil {
+		query += " AND service_name = $" + strconv.Itoa(idx)
+		args = append(args, *f.ServiceName)
+		idx++
+	}
+
+	var total float64
+	err := r.db.QueryRow(ctx, query, args...).Scan(&total)
+	if err != nil {
+		return 0, err
+	}
+
+	return int(total), nil
 }

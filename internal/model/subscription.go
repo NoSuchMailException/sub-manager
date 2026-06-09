@@ -22,3 +22,17 @@ type UpdateSubscriptionParams struct {
 	StartDate   *time.Time
 	EndDate     *sql.NullTime
 }
+
+type SubscriptionFilter struct {
+	UserID      *uuid.UUID
+	ServiceName *string
+	Limit       int
+	Offset      int
+}
+
+type SummaryFilter struct {
+	From        time.Time
+	To          time.Time
+	UserID      *uuid.UUID
+	ServiceName *string
+}
